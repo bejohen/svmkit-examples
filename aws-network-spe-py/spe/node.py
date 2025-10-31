@@ -7,11 +7,13 @@ import pulumi_svmkit as svmkit
 
 from .network import external_sg, internal_sg, subnet_id
 
+config = pulumi.Config()
 node_config = pulumi.Config("node")
 validator_config = pulumi.Config("validator")
 
 agave_version = validator_config.get('version') or '2.2.14-1'
-instance_type = node_config.get('instanceType') or "c6i.xlarge"
+# instance_type = node_config.get('instanceType') or "c6i.xlarge"
+instance_type = config.get('machineType') or "c6i.xlarge"
 instance_ami = node_config.get('instanceAmi')
 user = node_config.get('user') or 'admin'
 

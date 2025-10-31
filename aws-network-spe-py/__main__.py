@@ -7,14 +7,24 @@ from typing import cast
 
 from spe import Node, agave_version, user
 
+# read configuration
+config = pulumi.Config()
+region = config.get("region") or "us-east-1"
+stack_name = config.get("stackName")
+node_count = config.get("nodeCount")
+bootstrap_stake_lamports = config.get_long("bootstrapStake")
+validator_initial_lamports = config.get_long("validatorInitial")
+treasury_lamports = config.get_long("treasury")
+faucet_lamports = config.get_long("faucetBalance")
+
 GOSSIP_PORT = 8001
 RPC_PORT = 8899
 FAUCET_PORT = 9900
-EXPLORER_PORT = 3000
+# EXPLORER_PORT = 3000
 
 node_config = pulumi.Config("node")
 
-total_nodes = node_config.get_int("count") or 3
+total_nodes = node_count or 3
 
 tuner_config = pulumi.Config("tuner")
 firewall_config = pulumi.Config("firewall")
@@ -157,19 +167,19 @@ bootstrap_validator = bootstrap_node.configure_validator(
         "wait_for_rpc_health": True},
     depends_on=[faucet])
 
-explorer = svmkit.explorer.Explorer(
-    "bootstrap-explorer",
-    connection=bootstrap_node.connection,
-    environment=sol_env,
-    name="Demo",
-    symbol="DMO",
-    cluster_name="demonet",
-    rpcurl="http://localhost:8899",
-    flags={
-        "hostname": "0.0.0.0",
-        "port": EXPLORER_PORT,
-    },
-    opts=pulumi.ResourceOptions(depends_on=([bootstrap_validator])))
+# explorer = svmkit.explorer.Explorer(
+#     "bootstrap-explorer",
+#     connection=bootstrap_node.connection,
+#     environment=sol_env,
+#     name=stack_name,
+#     symbol="DMO",
+#     cluster_name=stack_name,
+#     rpcurl="http://localhost:8899",
+#     flags={
+#         "hostname": "0.0.0.0",
+#         "port": EXPLORER_PORT,
+#     },
+#     opts=pulumi.ResourceOptions(depends_on=([bootstrap_validator])))
 
 nodes = [Node(f"node{n}") for n in range(total_nodes - 1)]
 all_nodes = [bootstrap_node] + nodes
@@ -300,7 +310,7 @@ firewall_params = generic_firewall_params_output.apply(lambda f: cast(svmkit.fir
             str(GOSSIP_PORT),
             str(RPC_PORT),
             str(FAUCET_PORT),
-            str(EXPLORER_PORT)
+            # str(EXPLORER_PORT)
         ]
     ))
 })
